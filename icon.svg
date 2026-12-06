@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="28" fill="#0b0b0d"/>
+  <rect x="8" y="8" width="112" height="112" rx="22" fill="none" stroke="#e62b1e" stroke-width="4"/>
+  <text x="64" y="56" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="30" fill="#e62b1e">TEDx</text>
+  <rect x="34" y="70" width="60" height="32" rx="8" fill="#18181c" stroke="#34343d" stroke-width="2"/>
+  <path d="M46 80h10M46 86h20M46 92h14M74 80h8v12h-8z" stroke="#f5f5f7" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>
