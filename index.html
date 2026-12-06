@@ -158,6 +158,19 @@
             </div>
 
             <div class="field">
+              <label for="reg-sen">Student Enrollment Number (SEN)</label>
+              <span id="reg-sen-hint" class="hint">Optional. Included in your QR pass details.</span>
+              <input
+                type="text"
+                id="reg-sen"
+                name="studentEnrollmentNumber"
+                autocomplete="off"
+                maxlength="40"
+                aria-describedby="reg-sen-hint"
+              >
+            </div>
+
+            <div class="field">
               <label for="reg-notes">Dietary or accessibility notes (optional)</label>
               <textarea id="reg-notes" name="notes" maxlength="300"></textarea>
             </div>
@@ -212,6 +225,10 @@
                 <div>
                   <dt>Department / Role</dt>
                   <dd id="pass-dept">-</dd>
+                </div>
+                <div>
+                  <dt>Student Enrollment Number (SEN)</dt>
+                  <dd id="pass-sen">-</dd>
                 </div>
               </dl>
 
@@ -333,6 +350,10 @@
                   <div>
                     <dt>Email</dt>
                     <dd id="scan-det-email">-</dd>
+                  </div>
+                  <div>
+                    <dt>Student Enrollment Number (SEN)</dt>
+                    <dd id="scan-det-sen">-</dd>
                   </div>
                   <div>
                     <dt>Organization / Dept</dt>
@@ -544,6 +565,11 @@
       <div class="field">
         <label for="clg-dept">Department / Year</label>
         <input type="text" id="clg-dept" name="departmentYear" maxlength="80">
+      </div>
+
+      <div class="field">
+        <label for="clg-sen">Student Enrollment Number (SEN)</label>
+        <input type="text" id="clg-sen" name="studentEnrollmentNumber" maxlength="40">
       </div>
 
       <div class="dialog-actions">

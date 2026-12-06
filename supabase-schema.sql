@@ -11,9 +11,13 @@ create table if not exists public.attendees (
   phone text not null,
   organization text default '',
   department_year text default '',
+  student_enrollment_number text default '',
   notes text default '',
   created_at timestamptz not null default now()
 );
+
+alter table public.attendees
+  add column if not exists student_enrollment_number text default '';
 
 -- 2. Check-ins Table (Attendance Records synced from Volunteer Phones)
 create table if not exists public.checkins (
@@ -45,7 +49,8 @@ select
   c.volunteer_id,
   c.station,
   c.scanned_at,
-  c.synced_at
+  c.synced_at,
+  a.student_enrollment_number
 from public.attendees a
 left join public.checkins c on c.attendee_id = a.id
 order by a.created_at desc;

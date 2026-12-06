@@ -151,6 +151,7 @@ window.TedxDB = (() => {
       phone: row.phone || "",
       organization: row.organization || "",
       departmentYear: row.department_year || "",
+      studentEnrollmentNumber: row.student_enrollment_number || "",
       notes: row.notes || "",
       createdAt: row.created_at || new Date().toISOString(),
       synced: true
@@ -223,6 +224,10 @@ window.TedxDB = (() => {
     const phone = pickField(obj, ["p", "phone", "mobile", "contact", "ph"]);
     const organization = pickField(obj, ["o", "organization", "org", "college", "clg", "institute"]);
     const departmentYear = pickField(obj, ["d", "departmentYear", "department_year", "dept", "department", "branch", "course", "year", "sem"]);
+    const studentEnrollmentNumber = pickField(obj, [
+      "sen", "studentEnrollmentNumber", "student_enrollment_number",
+      "enrollmentNumber", "enrollment_number", "enrollmentNo", "enrollment_no", "usn"
+    ]);
     const notes = pickField(obj, ["nt", "notes", "note"]);
     const id = rawId
       ? normalizeCollegeId(rawId, rawText)
@@ -237,6 +242,7 @@ window.TedxDB = (() => {
       phone,
       organization,
       departmentYear,
+      studentEnrollmentNumber,
       notes,
       isTedxPass: Boolean(obj.v === 1 && obj.id && obj.n)
     };
@@ -260,6 +266,7 @@ window.TedxDB = (() => {
                 phone: fields.phone,
                 organization: fields.organization,
                 departmentYear: fields.departmentYear,
+                studentEnrollmentNumber: fields.studentEnrollmentNumber,
                 notes: fields.notes || (fields.isTedxPass ? "" : `College Email QR`),
                 createdAt: parsed.ts || new Date().toISOString(),
                 synced: !isSupabaseConfigured()
@@ -298,6 +305,7 @@ window.TedxDB = (() => {
               phone: fields.phone,
               organization: fields.organization,
               departmentYear: fields.departmentYear,
+              studentEnrollmentNumber: fields.studentEnrollmentNumber,
               notes: fields.notes || `College Email QR`,
               createdAt: new Date().toISOString(),
               synced: !isSupabaseConfigured()
@@ -327,6 +335,7 @@ window.TedxDB = (() => {
               phone: fields.phone,
               organization: fields.organization,
               departmentYear: fields.departmentYear,
+              studentEnrollmentNumber: fields.studentEnrollmentNumber,
               notes: fields.notes || `College Email QR`,
               createdAt: new Date().toISOString(),
               synced: !isSupabaseConfigured()
@@ -361,6 +370,7 @@ window.TedxDB = (() => {
           phone,
           organization: "",
           departmentYear: extras.join(" - "),
+          studentEnrollmentNumber: "",
           notes: "College Email QR",
           isTedxPass: false
         };
@@ -372,6 +382,7 @@ window.TedxDB = (() => {
               phone: fields.phone,
               organization: "",
               departmentYear: fields.departmentYear,
+              studentEnrollmentNumber: fields.studentEnrollmentNumber,
               notes: "College Email QR",
               createdAt: new Date().toISOString(),
               synced: !isSupabaseConfigured()
@@ -397,6 +408,7 @@ window.TedxDB = (() => {
         phone: "",
         organization: "",
         departmentYear: "",
+        studentEnrollmentNumber: "",
         notes: `College Email QR (${trimmed.slice(0, 60)})`,
         isTedxPass: false
       },
@@ -450,6 +462,7 @@ window.TedxDB = (() => {
       phone: payload.phone.trim(),
       organization: (payload.organization || "").trim(),
       departmentYear: (payload.departmentYear || "").trim(),
+      studentEnrollmentNumber: (payload.studentEnrollmentNumber || "").trim(),
       notes: (payload.notes || "").trim(),
       createdAt: new Date().toISOString(),
       synced: false
@@ -467,6 +480,7 @@ window.TedxDB = (() => {
             phone: attendee.phone,
             organization: attendee.organization,
             department_year: attendee.departmentYear,
+            student_enrollment_number: attendee.studentEnrollmentNumber,
             notes: attendee.notes,
             created_at: attendee.createdAt
           })
@@ -561,6 +575,7 @@ window.TedxDB = (() => {
       phone: (payload.phone || "").trim(),
       organization: (payload.organization || "").trim(),
       departmentYear: (payload.departmentYear || "").trim(),
+      studentEnrollmentNumber: (payload.studentEnrollmentNumber || "").trim(),
       notes: (payload.notes || "College Email QR").trim(),
       createdAt: new Date().toISOString(),
       synced: !isSupabaseConfigured()
@@ -765,6 +780,7 @@ window.TedxDB = (() => {
               phone: a.phone,
               organization: a.organization,
               department_year: a.departmentYear,
+              student_enrollment_number: a.studentEnrollmentNumber || "",
               notes: a.notes,
               created_at: a.createdAt
             })
@@ -880,6 +896,7 @@ window.TedxDB = (() => {
         phone: String(raw.phone || "").trim(),
         organization: String(raw.organization || "").trim(),
         departmentYear: String(raw.departmentYear || raw.department_year || "").trim(),
+        studentEnrollmentNumber: String(raw.studentEnrollmentNumber || raw.student_enrollment_number || "").trim(),
         notes: String(raw.notes || "").trim(),
         createdAt: raw.createdAt || raw.created_at || new Date().toISOString(),
         synced: syncedFlag

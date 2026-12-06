@@ -231,6 +231,7 @@
     if (attendee.phone) payload.p = attendee.phone;
     if (attendee.organization) payload.o = attendee.organization;
     if (attendee.departmentYear) payload.d = attendee.departmentYear;
+    if (attendee.studentEnrollmentNumber) payload.sen = attendee.studentEnrollmentNumber;
     if (attendee.notes) payload.nt = attendee.notes;
     return JSON.stringify(payload);
   }
@@ -320,6 +321,9 @@
     ctx.fillText(attendee.organization || attendee.email, w / 2, 665);
     if (attendee.departmentYear) {
       ctx.fillText(attendee.departmentYear, w / 2, 700);
+    }
+    if (attendee.studentEnrollmentNumber) {
+      ctx.fillText(`SEN: ${attendee.studentEnrollmentNumber}`, w / 2, 735);
     }
 
     ctx.fillStyle = "#71717a";
@@ -443,6 +447,7 @@
     document.getElementById("pass-phone").textContent = attendee.phone || "-";
     document.getElementById("pass-org").textContent = attendee.organization || "-";
     document.getElementById("pass-dept").textContent = attendee.departmentYear || "-";
+    document.getElementById("pass-sen").textContent = attendee.studentEnrollmentNumber || "-";
 
     renderQRInto(document.getElementById("pass-qr-box"), buildQrPayload(attendee));
   }
@@ -488,6 +493,7 @@
           phone: fd.get("phone"),
           organization: fd.get("organization"),
           departmentYear: fd.get("departmentYear"),
+          studentEnrollmentNumber: fd.get("studentEnrollmentNumber"),
           notes: fd.get("notes")
         });
 
@@ -555,6 +561,7 @@
       document.getElementById("scan-det-id").textContent = attendee.id;
       document.getElementById("scan-det-phone").textContent = attendee.phone || "-";
       document.getElementById("scan-det-email").textContent = attendee.email || "-";
+      document.getElementById("scan-det-sen").textContent = attendee.studentEnrollmentNumber || "-";
       document.getElementById("scan-det-org").textContent =
         [attendee.organization, attendee.departmentYear].filter(Boolean).join(" • ") || "-";
       const notesWrap = document.getElementById("scan-det-notes-wrap");
@@ -832,6 +839,7 @@
     document.getElementById("clg-phone").value = parsed.phone || "";
     document.getElementById("clg-org").value = parsed.organization || "";
     document.getElementById("clg-dept").value = parsed.departmentYear || "";
+    document.getElementById("clg-sen").value = parsed.studentEnrollmentNumber || "";
 
     if (!dialog.open) {
       dialog.showModal();
@@ -868,6 +876,7 @@
           phone: fd.get("phone"),
           organization: fd.get("organization"),
           departmentYear: fd.get("departmentYear"),
+          studentEnrollmentNumber: fd.get("studentEnrollmentNumber"),
           notes: `College Email QR (${String(pendingCollegeQrRaw).slice(0, 60)})`,
           rawText: pendingCollegeQrRaw
         },
@@ -1015,7 +1024,7 @@
       if (filter === "pending_sync" && item.synced && (!item.checkin || item.checkin.synced)) return false;
 
       if (!query) return true;
-      const haystack = `${item.id} ${item.fullName} ${item.email} ${item.phone} ${item.organization} ${item.departmentYear}`.toLowerCase();
+      const haystack = `${item.id} ${item.fullName} ${item.email} ${item.phone} ${item.organization} ${item.departmentYear} ${item.studentEnrollmentNumber}`.toLowerCase();
       return haystack.includes(query);
     });
 
@@ -1142,6 +1151,7 @@
       "Phone",
       "Organization",
       "Department / Year",
+      "Student Enrollment Number (SEN)",
       "Notes",
       "Registered At",
       "Checked In",
@@ -1158,6 +1168,7 @@
       r.phone,
       r.organization,
       r.departmentYear,
+      r.studentEnrollmentNumber,
       r.notes,
       r.createdAt,
       r.checkedIn ? "Yes" : "No",
