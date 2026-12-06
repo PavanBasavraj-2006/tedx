@@ -12,11 +12,12 @@ An offline-first Progressive Web App (PWA) for TEDx club events with **Supabase*
 ### 1. Create the Supabase Tables
 1. Open your Supabase project -> **SQL Editor**.
 2. Paste the contents of `supabase-schema.sql` and click **Run**.
-   If you already created the tables, run the updated script again to add the SEN column.
+   If tables already exist, run the updated script to add the uniqueness constraints, operation RPCs, event-scoped check-in state, and SEN column. The script stops with an error if existing normalized ID, email, or SEN duplicates need manual cleanup.
+   Deleted attendee IDs, emails, and SENs are retained as database tombstones so delayed offline registrations cannot restore deleted records. If an attendee must be registered again with a deleted identifier, an organizer must explicitly resolve that tombstone in Supabase first.
 
 ### 2. Configure `config.js`
 Open `config.js` and fill in:
-- `EVENT_NAME`, `EVENT_DATE`, `EVENT_VENUE`
+- `EVENT_ID` (unique per event; update the `attendance_report` view's event filter in `supabase-schema.sql` if you change the default), `EVENT_NAME`, `EVENT_DATE`, `EVENT_VENUE`
 - `SUPABASE_URL` and `SUPABASE_ANON_KEY` (found in Supabase **Project Settings -> API**)
 - Change `VOLUNTEER_PIN` (default: `2026`) and `ADMIN_PASSCODE` (default: `admin2026`)
 

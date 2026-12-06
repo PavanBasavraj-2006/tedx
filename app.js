@@ -497,13 +497,16 @@
           notes: fd.get("notes")
         });
 
-        displayAttendeePass(result.attendee);
         if (result.status === "EXISTS") {
-          showNotice(statusBox, `An entry pass already exists for ${result.attendee.email}. Showing your existing QR pass (${result.attendee.id}).`, "dup");
+          displayAttendeePass(result.attendee);
+          showNotice(statusBox, `This student is already registered. Showing the existing pass for ${result.attendee.email} (${result.attendee.id}).`, "dup");
+        } else if (result.status === "IDENTIFIER_CONFLICT") {
+          showNotice(statusBox, result.message || "The email and enrollment number match different student records. Ask an organizer to resolve this.", "err");
         } else {
+          displayAttendeePass(result.attendee);
           const syncNote = result.attendee.synced
             ? "Saved and ready for QR check-in."
-            : "Saved locally and queued to sync with Supabase when online.";
+            : "Saved locally with a unique operation ID and queued to sync.";
           showNotice(statusBox, `Registration complete! Ticket ID: ${result.attendee.id}. ${syncNote}`, "valid");
           form.reset();
         }
@@ -597,8 +600,8 @@
 
     if (outcome.status === "VALID") {
       playTone("valid");
-      const sourceNote = outcome.fromQrOnly
-        ? " Scanned data saved to database and queued to sync."
+      const sourceNote = outcome.fromQrOnly && !outcome.checkin?.synced
+        ? " Scanned data saved locally and queued to sync."
         : "";
       showScanResult(
         "VALID",
@@ -613,6 +616,30 @@
         `ALREADY CHECKED IN — ${outcome.attendee.fullName}`,
         `Already scanned by ${outcome.existing.volunteerId} at ${formatTime(outcome.existing.scannedAt)}.`,
         outcome.attendee
+      );
+    } else if (outcome.status === "STALE") {
+      playTone("dup");
+      showScanResult(
+        "DUPLICATE",
+        `SYNC REQUIRED — ${outcome.attendee.fullName}`,
+        "This device has an outdated check-in state. Refresh the attendee list and scan again.",
+        outcome.attendee
+      );
+    } else if (outcome.status === "PENDING_DELETION") {
+      playTone("dup");
+      showScanResult(
+        "DUPLICATE",
+        `DELETION PENDING — ${outcome.attendee.fullName}`,
+        "Wait for the check-in deletion to sync before checking this student in again.",
+        outcome.attendee
+      );
+    } else if (outcome.status === "SYNC_ERROR" || outcome.status === "IDENTIFIER_CONFLICT") {
+      playTone("nf");
+      showScanResult(
+        "NOT_FOUND",
+        "CHECK-IN NOT ACCEPTED",
+        outcome.message || "The server could not confirm this check-in. Refresh the attendee list and retry.",
+        outcome.attendee || null
       );
     } else {
       playTone("nf");
@@ -636,10 +663,12 @@
       onConfirm: async () => {
         const res = await DB.deleteCheckin(attendeeId);
         if (feedbackEl) {
-          const msg = res.queued
+          const msg = !res.ok
+            ? res.reason || "The check-in deletion was not applied."
+            : res.queued
             ? `Deleted check-in for ${attendeeName} locally. Deletion will sync to Supabase when online.`
             : `Deleted check-in for ${attendeeName} (${attendeeId}).`;
-          showNotice(feedbackEl, msg, "dup");
+          showNotice(feedbackEl, msg, res.ok ? "dup" : "err");
         }
         await refreshAllViews();
       }
@@ -654,10 +683,12 @@
       onConfirm: async () => {
         const res = await DB.deleteAttendee(attendeeId);
         if (feedbackEl) {
-          const msg = res.queued
+          const msg = !res.ok
+            ? res.reason || "The attendee deletion was not applied."
+            : res.queued
             ? `Deleted ${attendeeName} (${attendeeId}) locally. Deletion will sync to Supabase when online.`
             : `Deleted ${attendeeName} (${attendeeId}) from the list.`;
-          showNotice(feedbackEl, msg, "dup");
+          showNotice(feedbackEl, msg, res.ok ? "dup" : "err");
         }
         await refreshAllViews();
       }
@@ -850,6 +881,7 @@
   function initScannerView() {
     const collegeDialog = document.getElementById("college-qr-dialog");
     const collegeForm = document.getElementById("college-qr-form");
+    const collegeFeedback = document.getElementById("college-qr-feedback");
 
     document.getElementById("clg-cancel-btn").addEventListener("click", () => {
       collegeDialog.close("cancel");
@@ -857,6 +889,7 @@
 
     collegeForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      collegeFeedback.hidden = true;
       if (!collegeForm.checkValidity()) {
         collegeForm.querySelectorAll("input").forEach((el) => {
           el.dispatchEvent(new Event("invalid", { cancelable: true }));
@@ -868,21 +901,36 @@
 
       const session = DEFAULT_VOLUNTEER;
       const fd = new FormData(collegeForm);
-      const outcome = await DB.saveCollegeQrAttendeeAndCheckIn(
-        {
-          id: fd.get("id"),
-          fullName: fd.get("fullName"),
-          email: fd.get("email"),
-          phone: fd.get("phone"),
-          organization: fd.get("organization"),
-          departmentYear: fd.get("departmentYear"),
-          studentEnrollmentNumber: fd.get("studentEnrollmentNumber"),
-          notes: `College Email QR (${String(pendingCollegeQrRaw).slice(0, 60)})`,
-          rawText: pendingCollegeQrRaw
-        },
-        session.volunteerId,
-        session.station
-      );
+      let outcome;
+      try {
+        outcome = await DB.saveCollegeQrAttendeeAndCheckIn(
+          {
+            id: fd.get("id"),
+            fullName: fd.get("fullName"),
+            email: fd.get("email"),
+            phone: fd.get("phone"),
+            organization: fd.get("organization"),
+            departmentYear: fd.get("departmentYear"),
+            studentEnrollmentNumber: fd.get("studentEnrollmentNumber"),
+            notes: `College Email QR (${String(pendingCollegeQrRaw).slice(0, 60)})`,
+            rawText: pendingCollegeQrRaw
+          },
+          session.volunteerId,
+          session.station
+        );
+      } catch (error) {
+        showNotice(collegeFeedback, `Could not save scanned student: ${error.message}`, "err");
+        return;
+      }
+
+      if (outcome.status === "IDENTIFIER_CONFLICT" || outcome.status === "SYNC_ERROR") {
+        showNotice(
+          collegeFeedback,
+          outcome.message || "The student details could not be reconciled with the registered records.",
+          "err"
+        );
+        return;
+      }
 
       collegeDialog.close("saved");
       if (outcome.status === "VALID") {
@@ -899,6 +947,15 @@
           "DUPLICATE",
           `ALREADY CHECKED IN — ${outcome.attendee.fullName}`,
           `Already scanned at ${formatTime(outcome.existing.scannedAt)}.`,
+          outcome.attendee
+        );
+      } else if (outcome.status === "STALE" || outcome.status === "PENDING_DELETION") {
+        showScanResult(
+          "DUPLICATE",
+          "CHECK-IN NOT ACCEPTED",
+          outcome.status === "STALE"
+            ? "This device has an outdated check-in state. Refresh and retry."
+            : "Wait for the pending deletion to sync before checking this student in again.",
           outcome.attendee
         );
       }
@@ -951,10 +1008,15 @@
       }
       const res = await DB.syncPending();
       if (res && res.ok) {
+        const syncNotes = [];
+        if (res.conflicts) syncNotes.push(`${res.conflicts} already checked in`);
+        if (res.registrationDuplicates) syncNotes.push(`${res.registrationDuplicates} duplicate registrations reconciled`);
+        if (res.registrationConflicts) syncNotes.push(`${res.registrationConflicts} registration conflicts need review`);
+        if (res.staleCheckins) syncNotes.push(`${res.staleCheckins} stale scans discarded`);
         showNotice(
           syncFeedback,
-          `Sync complete: ${res.uploadedCheckins || 0} check-ins uploaded${res.conflicts ? ` (${res.conflicts} already synced)` : ""}.`,
-          "valid"
+          `Sync complete: ${res.uploadedCheckins || 0} check-ins uploaded${syncNotes.length ? ` (${syncNotes.join("; ")})` : ""}.`,
+          res.registrationConflicts ? "err" : "valid"
         );
       } else {
         showNotice(syncFeedback, `Sync error: ${res?.reason || "Unknown error"}`, "err");
@@ -1205,7 +1267,16 @@
       }
       const res = await DB.syncPending();
       if (res?.ok) {
-        showNotice(feedback, `Synced with Supabase (${res.uploadedCheckins || 0} check-ins uploaded).`, "valid");
+        const syncNotes = [];
+        if (res.conflicts) syncNotes.push(`${res.conflicts} already checked in`);
+        if (res.registrationDuplicates) syncNotes.push(`${res.registrationDuplicates} duplicate registrations reconciled`);
+        if (res.registrationConflicts) syncNotes.push(`${res.registrationConflicts} registration conflicts need review`);
+        if (res.staleCheckins) syncNotes.push(`${res.staleCheckins} stale scans discarded`);
+        showNotice(
+          feedback,
+          `Synced with Supabase (${res.uploadedCheckins || 0} check-ins uploaded${syncNotes.length ? `; ${syncNotes.join("; ")}` : ""}).`,
+          res.registrationConflicts ? "err" : "valid"
+        );
       } else {
         showNotice(feedback, `Sync failed: ${res?.reason || "Unknown error"}`, "err");
       }
@@ -1227,11 +1298,15 @@
     document.getElementById("admin-clear-btn").addEventListener("click", () => {
       openConfirmDialog({
         title: "Clear Local Cache?",
-        body: "This deletes locally stored attendees and check-ins on this browser. Any unsynced check-ins not yet uploaded to Supabase will be lost.",
+        body: "This clears the locally cached attendees and check-ins after all queued registrations, check-ins, and deletions have synced.",
         confirmText: "Delete Local Data",
         onConfirm: async () => {
-          await DB.clearAllLocalData();
-          showNotice(feedback, "Local browser cache cleared.", "dup");
+          const result = await DB.clearAllLocalData();
+          showNotice(
+            feedback,
+            result.ok ? "Local browser cache cleared." : result.reason,
+            result.ok ? "dup" : "err"
+          );
           await refreshAllViews();
         }
       });

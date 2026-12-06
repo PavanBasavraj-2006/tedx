@@ -7,6 +7,7 @@
  */
 window.TEDX_CONFIG = {
   // Event Branding
+  EVENT_ID: "tedx-club-december-2026",
   EVENT_NAME: "TEDx Club",
   EVENT_TAGLINE: "Ideas Worth Spreading",
   EVENT_DATE: "December 2026",
