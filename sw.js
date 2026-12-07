@@ -1,4 +1,4 @@
-const CACHE_NAME = "tedx-scanner-v5";
+const CACHE_NAME = "tedx-scanner-v6";
 const APP_SHELL = [
   "./",
   "./index.html",

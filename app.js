@@ -1356,7 +1356,17 @@
     });
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
+      if (navigator.serviceWorker.controller) {
+        let reloadingForUpdate = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (reloadingForUpdate) return;
+          reloadingForUpdate = true;
+          window.location.reload();
+        });
+      }
+      navigator.serviceWorker.register("sw.js")
+        .then((registration) => registration.update())
+        .catch(() => {});
     }
 
     window.addEventListener("online", () => {

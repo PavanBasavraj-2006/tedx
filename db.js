@@ -3,7 +3,7 @@
  */
 window.TedxDB = (() => {
   const DB_NAME = "tedx_club_attendance_v1";
-  const DB_VERSION = 3;
+  const DB_VERSION = 4;
   let dbInstance = null;
   let activeSyncPromise = null;
 
