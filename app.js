@@ -591,7 +591,18 @@
     lastScannedTime = now;
 
     const acceptCollegeQr = document.getElementById("accept-college-qr")?.checked ?? true;
-    const outcome = await DB.verifyAndCheckIn(clean, session.volunteerId, session.station, { acceptCollegeQr });
+    let outcome;
+    try {
+      outcome = await DB.verifyAndCheckIn(clean, session.volunteerId, session.station, { acceptCollegeQr });
+    } catch (error) {
+      playTone("nf");
+      showScanResult(
+        "NOT_FOUND",
+        "CHECK-IN FAILED",
+        error instanceof Error ? error.message : "The attendee could not be verified. Check the connection and try again."
+      );
+      return;
+    }
     if (outcome.status === "NEEDS_COLLEGE_DETAILS") {
       playTone("dup");
       openCollegeQrDialog(outcome);

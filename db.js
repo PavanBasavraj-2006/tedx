@@ -3,7 +3,7 @@
  */
 window.TedxDB = (() => {
   const DB_NAME = "tedx_club_attendance_v1";
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
   let dbInstance = null;
   let activeSyncPromise = null;
 
@@ -68,7 +68,7 @@ window.TedxDB = (() => {
         if (!db.objectStoreNames.contains("meta")) {
           db.createObjectStore("meta", { keyPath: "key" });
         }
-        if (oldVersion < 2 && !db.objectStoreNames.contains("checkinStates")) {
+        if (!db.objectStoreNames.contains("checkinStates")) {
           const stateStore = db.createObjectStore("checkinStates", { keyPath: "key" });
           const legacyStore = req.transaction.objectStore("checkins");
           const legacyRequest = legacyStore.getAll();
@@ -975,7 +975,7 @@ window.TedxDB = (() => {
     const attendeeId = await resolveAttendeeId(parsed.id);
     if (!attendeeId) return { status: "NOT_FOUND", attendeeId: "(empty)" };
 
-    let attendee = await getOne("attendees", attendeeId);
+    let attendee = await findAttendeeByEmailOrId(attendeeId);
     if (!attendee && parsed.collegeParsed?.email) {
       attendee = await findAttendeeByEmailOrId(parsed.collegeParsed.email);
     }
